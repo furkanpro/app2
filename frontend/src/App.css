@@ -1,0 +1,3 @@
+/* App-level styles (keep terminal full-width, no centering) */
+.App { min-height: 100vh; }
+.tabular { font-variant-numeric: tabular-nums; }

@@ -1,0 +1,57 @@
+# One-command local stack for Finasist.
+# Usage:
+#   1) cp backend/.env.example backend/.env   and fill EMERGENT_LLM_KEY
+#   2) cp frontend/.env.example frontend/.env
+#   3) docker compose up --build
+#
+# Then open http://localhost:3000
+
+services:
+  mongo:
+    image: mongo:7
+    container_name: finasist-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - finasist_mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: finasist-backend
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      MONGO_URL: "mongodb://mongo:27017"
+      DB_NAME: "finasist"
+      CORS_ORIGINS: "http://localhost:3000"
+      EMERGENT_LLM_KEY: "${EMERGENT_LLM_KEY:-}"
+    ports:
+      - "8001:8001"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: finasist-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      REACT_APP_BACKEND_URL: "http://localhost:8001"
+      WDS_SOCKET_PORT: "0"
+      BROWSER: "none"
+    ports:
+      - "3000:3000"
+
+volumes:
+  finasist_mongo_data:
